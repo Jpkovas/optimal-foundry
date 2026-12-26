@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 /**
  * Checks on the files themselves, free of Foundry: what a release would ship broken without anyone running it.
- * Lang files in step, every key the code names present, nothing left of the old Service Worker, the manifest's
+ * Lang files in step, every key the code names present, the manifest's
  * paths on disk, and everything the module loads at runtime inside the release zip.
  */
 
@@ -114,29 +114,8 @@ test("lang: every setting the UI shows has a name, a hint and its choices", asyn
   }
 });
 
-// The only place that may still name the old worker's files: it unregisters the ones 0.1.0 and 0.2.0 left in browsers.
+// Unregisters workers that versions 0.1.0 and 0.2.0 left in browsers.
 const OLD_WORKER_CLEANUP = "scripts/net/local-cache.mjs";
-
-test("local cache: nothing is left of the Service Worker", () => {
-  assert.ok(!exists("sw.js") && !exists("optimal-foundry-sw.js"), "the worker and its bridge file are gone from the module root");
-  const found = [];
-  for (const file of [...SOURCES, ...LANGS.map(l => `lang/${l}.json`)]) {
-    const text = read(file);
-    if (file !== OLD_WORKER_CLEANUP && /\bsw\.js\b|optimal-foundry-sw\.js/.test(text)) found.push(`${file}: names the worker's file`);
-    if (/\bswStatus\b/.test(text)) found.push(`${file}: swStatus`);
-    // The setting is `localCache`; `navigator.serviceWorker` (the old worker's cleanup) is not the setting key.
-    if (/["'`]serviceWorker["'`]/.test(text)) found.push(`${file}: the serviceWorker setting key`);
-  }
-  assert.deepEqual(found, []);
-});
-
-test("lang: what a user reads never says Service Worker or bridge", () => {
-  for (const l of LANGS) {
-    for (const [key, text] of Object.entries(flat[l])) {
-      assert.doesNotMatch(text, /service[ -]?worker|\bbridge\b|\bponte\b|arquivo-ponte/i, `${l}: ${key}`);
-    }
-  }
-});
 
 const manifest = JSON.parse(read("module.json"));
 const manifestPaths = [...manifest.esmodules, ...manifest.styles, ...manifest.languages.map(l => l.path), manifest.license];

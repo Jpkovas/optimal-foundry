@@ -109,9 +109,12 @@ beforeEach(async () => {
 
 after(async () => {
   if (skip) return;
-  // Let the worker finish, then write what is still queued (a pending timer keeps the process alive).
-  await until(() => !backfill.backfillStatus().current);
-  await library.flushLibrary();
+  try {
+    await until(() => !backfill.backfillStatus().current);
+    await library.flushLibrary();
+  } finally {
+    browser.stopClock();
+  }
 });
 
 const reviewPaths = () => backfill.reviewList().map(i => i.original).sort();

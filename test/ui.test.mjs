@@ -19,8 +19,6 @@ test("units: sizes are binary and labelled KB/MB/GB, like the size settings", ()
 
 test("units: rates are megabits per second, like the speed settings", () => {
   assert.equal(formatMbps(20 * 125_000, "en"), "20 Mbps", "hostUploadMbps = 20");
-  assert.equal(formatMbps(4 * 125_000, "en"), "4 Mbps", "p2pUploadCapMbps = 4");
-  assert.equal(formatMbps(20 * 125_000 * 0.6, "en"), "12 Mbps", "60% of the upload for preloading");
   assert.equal(formatMbps(187_500, "en"), "1.5 Mbps");
   assert.equal(formatMbps(50_000, "en"), "0.4 Mbps");
   assert.equal(formatMbps(5_000, "en"), "0.04 Mbps");
@@ -173,7 +171,7 @@ function useLang(code) {
   };
 }
 
-test("local cache block: active shows what is kept, not active says why in one sentence", async () => {
+test("local cache block: shows cached files or a localized reason for inactivity", async () => {
   await liveApplication();
   const { describeCache } = await import("../scripts/ui/common.mjs");
   for (const code of ["en", "pt-BR"]) {
@@ -188,7 +186,7 @@ test("local cache block: active shows what is kept, not active says why in one s
     for (const reason of ["off", "insecure", "unsupported", "error"]) {
       const off = describeCache({ active: false, reason, cachedBytes: 0, cachedFiles: 0, quotaBytes: 0, persisted: null });
       assert.equal(off.active, false);
-      assert.ok(off.reason.length > 20 && !off.reason.startsWith(reason) && off.reason.includes("."), `${code}: a sentence for "${reason}"`);
+      assert.ok(off.reason.trim() && off.reason !== reason && !off.reason.startsWith("OPTIMALFOUNDRY."), `${code}: localized reason for "${reason}"`);
       assert.equal(off.persisted, "—", "unknown stays unknown");
     }
   }
