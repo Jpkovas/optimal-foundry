@@ -44,9 +44,12 @@ before(async () => {
 });
 
 after(async () => {
-  // Let the worker finish its last item, then write what is still queued (a pending timer keeps the process alive).
-  await until(() => !backfill.backfillStatus().current);
-  await library.flushLibrary();
+  try {
+    await until(() => !backfill.backfillStatus().current);
+    await library.flushLibrary();
+  } finally {
+    browser.stopClock();
+  }
 });
 
 const request = path => backfill.onConvertRequest({ path }, "player");

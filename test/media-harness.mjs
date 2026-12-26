@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { mock } from "node:test";
 
 /**
  * A browser and a Foundry server small enough for node, for the tests of the background optimizer. The module's own
@@ -9,10 +10,17 @@ import crypto from "node:crypto";
  *   answer of a pattern that is not evaluated here, braces and the like);
  * - `ui.notifications`, which only records what was said.
  * Call it after `globalThis.foundry` exists (it adds `foundry.applications`) and before the first conversion.
- * @returns {{files: Map<string, number>, uploads: string[], heads: string[], notices: {level: string, text: string}[],
+ * @returns {{stopClock: () => void, files: Map<string, number>, uploads: string[], heads: string[], notices: {level: string, text: string}[],
  *   server: {truncate?: boolean, convert?: (job: object, path: string) => object, patterns?: Record<string, string[]>}}}
  */
 export function fakeBrowser() {
+  // Advance background delays between turns so uploads and document writes can settle.
+  mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.now() });
+  const clock = setInterval(() => mock.timers.tick(20), 1);
+  const stopClock = () => {
+    clearInterval(clock);
+    mock.timers.reset();
+  };
   const files = new Map();   // Data-relative decoded path -> size in bytes
   const uploads = [];        // paths stored by an upload, in order
   const heads = [];          // paths asked with HEAD, in order
@@ -76,7 +84,7 @@ export function fakeBrowser() {
     }
   };
 
-  return { files, uploads, heads, notices, server };
+  return { files, uploads, heads, notices, server, stopClock };
 }
 
 /** Wait until `fn()` is truthy (the worker runs on timers of its own); throws after `ms`. */
